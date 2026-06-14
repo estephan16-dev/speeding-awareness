@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPEED MATH</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:     #080808;
+  --panel:  #0F0F0F;
+  --yellow: #C8A800;
+  --green:  #00FF41;
+  --red:    #FF1744;
+  --cyan:   #00E5FF;
+  --dim:    #2A2A2A;
+  --muted:  #AAAAAA; /* was #777777 — bumped to pass WCAG AA on dark bg */
+  --font:   'Courier New', Courier, monospace;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--yellow);
+  padding-bottom: 80px;
+  font-size: 18px;
+}
+
+/* CRT scanline overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 0, 0, 0.10) 3px,
+    rgba(0, 0, 0, 0.10) 4px
+  );
+  pointer-events: none;
+  z-index: 9998;
+}
+
+.wrapper {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ── HERO ──────────────────────────────────────────── */
+.hero {
+  padding: 56px 0 48px;
+  text-align: center;
+  border-bottom: 1px solid var(--dim);
+  margin-bottom: 44px;
+}
+
+.hero h1 {
+  font-size: clamp(2.8rem, 11vw, 5.4rem);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  margin-bottom: 20px;
+  text-shadow: 0 0 24px rgba(200, 168, 0, 0.3);
+}
+
+.hero h1 .accent {
+  color: var(--red);
+  text-shadow: 0 0 24px rgba(255, 23, 68, 0.45);
+}
+
+.hero-sub {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+/* ── SECTION LABEL ─────────────────────────────────── */
+.sec-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--cyan);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.sec-label::before { content: '[ '; }
+.sec-label::after  { content: ' ]'; }
+
+/* ── PANEL ─────────────────────────────────────────── */
+.panel {
+  border: 2px solid var(--yellow);
+  background: var(--panel);
+  padding: 26px 22px;
+  margin-bottom: 18px;
+}
+
+.panel.red-border   { border-color: var(--red); }
+.panel.cyan-border  { border-color: var(--cyan); }
+
+/* ── PRESETS ───────────────────────────────────────── */
+.preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.preset-btn {
+  background: transparent;
+  border: 1px solid var(--dim);
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 16px 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.12s, color 0.12s, background 0.12s;
+  line-height: 1;
+}
+
+.preset-btn:hover {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.preset-btn.active,
+.preset-btn[aria-pressed="true"] {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: #000000;
+}
+
+.preset-btn .btn-name {
+  display: block;
+  font-weight: 900;
+  font-size: 0.95rem;
+  margin-bottom: 6px;
+}
+.preset-btn .btn-desc {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+/* ── SLIDERS ───────────────────────────────────────── */
+.input-row { display: flex; flex-direction: column; gap: 26px; }
+
+.input-group label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+
+.label-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.label-val {
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.label-val.green { color: var(--green); text-shadow: 0 0 10px rgba(0,255,65,0.35); }
+.label-val.red   { color: var(--red);   text-shadow: 0 0 10px rgba(255,23,68,0.35); }
+
+/* Webkit (Chrome, Safari, Edge) */
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 4px;
+  background: var(--dim);
+  outline: none;
+  cursor: pointer;
+  border-radius: 0;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  background: var(--yellow);
+  cursor: pointer;
+  border-radius: 0;
+  border: 2px solid #000;
+}
+input[type="range"].green-range::-webkit-slider-thumb { background: var(--green); }
+input[type="range"].red-range::-webkit-slider-thumb   { background: var(--red); }
+
+/* Firefox */
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  background: var(--dim);
+  border: none;
+  border-radius: 0;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  background: var(--yellow);
+  cursor: pointer;
+  border-radius: 0;
+  border: 2px solid #000;
+}
+input[type="range"].green-range::-moz-range-thumb { background: var(--green); }
+input[type="range"].red-range::-moz-range-thumb   { background: var(--red); }
+
+/* ── JOURNEY CARDS ─────────────────────────────────── */
+.journey-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.journey-card {
+  border: 2px solid;
+  background: #000;
+  padding: 20px 16px;
+  text-align: center;
+}
+.journey-card.legal { border-color: var(--green); }
+.journey-card.fast  { border-color: var(--red); }
+
+.jc-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 10px;
+}
+.legal .jc-tag { color: var(--green); }
+.fast  .jc-tag { color: var(--red); }
+
+.jc-speed {
+  font-size: clamp(2.4rem, 6vw, 3.4rem);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  margin-bottom: 3px;
+}
+.legal .jc-speed { color: var(--green); text-shadow: 0 0 16px rgba(0,255,65,0.35); }
+.fast  .jc-speed { color: var(--red);   text-shadow: 0 0 16px rgba(255,23,68,0.35); }
+
+.jc-unit {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 14px;
+}
+
+.jc-time {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.legal .jc-time { color: var(--green); }
+.fast  .jc-time { color: var(--red); }
+
+/* ── RACE TRACK ────────────────────────────────────── */
+.race-track {
+  background: #000;
+  border: 1px solid var(--dim);
+  height: 60px;
+  position: relative;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.race-track::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 0; right: 0;
+  height: 1px;
+  background: var(--dim);
+}
+
+.race-lane {
+  position: absolute;
+  left: 0; right: 0;
+  height: 50%;
+  display: flex;
+  align-items: center;
+}
+.race-lane.lane-legal { top: 0; }
+.race-lane.lane-fast  { bottom: 0; }
+
+/* Label sits above bar fill via z-index + opaque background so it's always readable */
+.race-label {
+  position: absolute;
+  left: 0;
+  z-index: 3;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--yellow);
+  background: var(--bg);
+  padding: 0 8px 0 10px;
+  white-space: nowrap;
+}
+
+.race-bar {
+  position: absolute;
+  left: 0;
+  height: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  min-width: 6px;
+}
+.race-bar.bar-legal { background: var(--green); box-shadow: 0 0 8px rgba(0,255,65,0.6); }
+.race-bar.bar-fast  { background: var(--red);   box-shadow: 0 0 8px rgba(255,23,68,0.6); }
+
+/* ── TIME SAVE BANNER ──────────────────────────────── */
+.tsb {
+  border: 2px solid var(--yellow);
+  background: #000;
+  padding: 26px 16px 20px;
+  text-align: center;
+}
+
+.tsb-number {
+  font-size: clamp(3rem, 10vw, 4.8rem);
+  font-weight: 900;
+  color: var(--yellow);
+  text-shadow: 0 0 28px rgba(200, 168, 0, 0.4);
+  display: block;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+
+.tsb-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+  text-transform: uppercase;
+  display: block;
+}
+
+/* ── WARNING ───────────────────────────────────────── */
+.warning-msg {
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  padding: 12px 16px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  margin-bottom: 14px;
+  display: none;
+}
+.warning-msg.show { display: block; }
+
+/* ── ACCORDION ─────────────────────────────────────── */
+.accordion summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+  padding: 2px 0;
+}
+/* Icon lives inside an aria-hidden span — not read by screen readers */
+.acc-icon::before { content: '[ + ] '; }
+.accordion[open] .acc-icon::before { content: '[ - ] '; }
+.accordion summary::-webkit-details-marker { display: none; }
+
+.math-block { margin-top: 22px; display: flex; flex-direction: column; gap: 16px; }
+
+.math-step {
+  border-left: 2px solid var(--dim);
+  padding-left: 18px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--muted);
+  line-height: 1.75;
+}
+.math-step strong {
+  display: block;
+  color: var(--yellow);
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.formula {
+  display: block;
+  background: #000;
+  border: 1px solid var(--dim);
+  padding: 10px 14px;
+  margin-top: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--green);
+  letter-spacing: 0.03em;
+  word-break: break-all;
+}
+
+/* ── BARS ──────────────────────────────────────────── */
+.bar-section-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--dim);
+}
+
+.bar-row { margin-bottom: 16px; }
+
+.bar-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.bar-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.bar-value {
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+}
+.bar-value.green { color: var(--green); }
+.bar-value.red   { color: var(--red); }
+
+.bar-track {
+  height: 26px;
+  background: #000;
+  border: 1px solid var(--dim);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  min-width: 4px;
+}
+.bar-fill.green { background: var(--green); }
+.bar-fill.red   { background: var(--red); }
+
+.bar-note {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 6px;
+  letter-spacing: 0.04em;
+}
+
+.divider { border: none; border-top: 1px solid var(--dim); margin: 24px 0; }
+
+/* ── CLOSING ───────────────────────────────────────── */
+.closing {
+  text-align: center;
+  padding: 34px 24px;
+  border: 1px solid var(--dim);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  line-height: 1.9;
+  text-transform: uppercase;
+}
+.closing strong {
+  color: var(--yellow);
+  text-shadow: 0 0 10px rgba(200, 168, 0, 0.3);
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 900;
+  margin-top: 6px;
+  letter-spacing: 0.12em;
+}
+
+/* ── ANIMATION ─────────────────────────────────────── */
+.pop { animation: pop 0.28s ease; }
+@keyframes pop { from { opacity: 0.4; } to { opacity: 1; } }
+
+/* ── RESPONSIVE ────────────────────────────────────── */
+@media (max-width: 500px) {
+  body { font-size: 16px; }
+  .jc-speed { font-size: 2rem; }
+  .preset-btn { padding: 14px 10px; }
+  .panel { padding: 20px 16px; }
+}
+@media (max-width: 320px) {
+  .preset-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Does speeding<br>save <span class="accent">time?</span></h1>
+    <div class="hero-sub">Enter your trip. The physics decide.</div>
+  </div>
+
+  <!-- PRESETS -->
+  <div class="sec-label" id="presets-label">Select a scenario</div>
+  <div class="preset-grid" role="group" aria-labelledby="presets-label">
+    <button class="preset-btn" aria-pressed="false" onclick="loadPreset(1, 25, 35, this)">
+      <span class="btn-name">School Zone Errand</span>
+      <span class="btn-desc">1 mi / 25 limit / 35 mph</span>
+    </button>
+    <button class="preset-btn" aria-pressed="false" onclick="loadPreset(8, 40, 55, this)">
+      <span class="btn-name">Town Commute</span>
+      <span class="btn-desc">8 mi / 40 limit / 55 mph</span>
+    </button>
+    <button class="preset-btn active" aria-pressed="true" onclick="loadPreset(20, 65, 80, this)">
+      <span class="btn-name">Highway Road Trip</span>
+      <span class="btn-desc">20 mi / 65 limit / 80 mph</span>
+    </button>
+    <button class="preset-btn" aria-pressed="false" onclick="loadPreset(5, 30, 50, this)">
+      <span class="btn-name">Late-for-Work Rush</span>
+      <span class="btn-desc">5 mi / 30 limit / 50 mph</span>
+    </button>
+  </div>
+
+  <!-- INPUTS -->
+  <div class="panel">
+    <div class="sec-label">Your trip</div>
+    <div class="input-row">
+      <div class="input-group">
+        <label for="dist">
+          <span class="label-name">Distance</span>
+          <span class="label-val" id="dist-display" aria-hidden="true">20 miles</span>
+        </label>
+        <input type="range" id="dist" min="0.5" max="50" step="0.5" value="20"
+               aria-valuetext="20 miles"
+               oninput="syncInput('dist')">
+      </div>
+      <div class="input-group">
+        <label for="vlegal">
+          <span class="label-name">Speed Limit</span>
+          <span class="label-val green" id="vlegal-display" aria-hidden="true">65 mph</span>
+        </label>
+        <input type="range" class="green-range" id="vlegal" min="15" max="75" step="5" value="65"
+               aria-valuetext="65 mph"
+               oninput="syncInput('vlegal')">
+      </div>
+      <div class="input-group">
+        <label for="vfast">
+          <span class="label-name">Your Speed</span>
+          <span class="label-val red" id="vfast-display" aria-hidden="true">80 mph</span>
+        </label>
+        <input type="range" class="red-range" id="vfast" min="20" max="100" step="1" value="80"
+               aria-valuetext="80 mph"
+               oninput="syncInput('vfast')">
+      </div>
+    </div>
+  </div>
+
+  <!-- BEAT 1: TIME -->
+  <div class="panel">
+    <div class="sec-label">01 — Time analysis</div>
+
+    <!-- role="alert" makes screen readers announce this when it appears -->
+    <div id="warning" class="warning-msg" role="alert" aria-live="polite">
+      At or under the limit. No time to save.
+    </div>
+
+    <div class="journey-row">
+      <div class="journey-card legal">
+        <span class="jc-tag">Speed limit</span>
+        <div class="jc-speed" id="jc-vlegal">65</div>
+        <span class="jc-unit">mph</span>
+        <div class="jc-time" id="jc-time-legal">18 MIN 28 SEC</div>
+      </div>
+      <div class="journey-card fast">
+        <span class="jc-tag">Your speed</span>
+        <div class="jc-speed" id="jc-vfast">80</div>
+        <span class="jc-unit">mph</span>
+        <div class="jc-time" id="jc-time-fast">15 MIN 0 SEC</div>
+      </div>
+    </div>
+
+    <!-- Race track: labels use opaque background so bar fill never bleeds through -->
+    <div class="race-track" role="img" aria-label="Speed comparison bars">
+      <div class="race-lane lane-legal">
+        <span class="race-label" aria-hidden="true">LIMIT</span>
+        <div class="race-bar bar-legal" id="car-legal" style="width:81%"></div>
+      </div>
+      <div class="race-lane lane-fast">
+        <span class="race-label" aria-hidden="true">YOU</span>
+        <div class="race-bar bar-fast" id="car-fast" style="width:100%"></div>
+      </div>
+    </div>
+
+    <div class="tsb" aria-live="polite">
+      <span class="tsb-number" id="time-save-number">3 MIN 28 SEC</span>
+      <span class="tsb-label" id="tsb-label">earlier — that is all the extra speed buys you</span>
+    </div>
+  </div>
+
+  <!-- BEAT 2: MATH -->
+  <div class="panel cyan-border">
+    <details class="accordion">
+      <summary>
+        <span class="acc-icon" aria-hidden="true"></span>
+        02 — How does that math work?
+      </summary>
+      <div class="math-block">
+        <div class="math-step">
+          <strong>Time = Distance / Speed</strong>
+          Divide how far you are going by how fast you are going. The result is hours — multiply by 60 for minutes.
+          <span class="formula" id="math-legal">At 65 mph for 20 mi: 20 / 65 = 0.308 hrs = 18.5 min</span>
+          <span class="formula" id="math-fast">At 80 mph for 20 mi: 20 / 80 = 0.250 hrs = 15.0 min</span>
+        </div>
+        <div class="math-step">
+          <strong>Why so little difference?</strong>
+          Speed and time are linked by a fraction. Fractions flatten out fast — especially on short trips. Going 23% faster does not save 23% of your time. The absolute minutes saved shrink as distance shrinks.
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- BEAT 3: PAYOFF -->
+  <div class="panel red-border">
+    <div class="sec-label">03 — The real cost</div>
+
+    <div class="bar-section-title">Stopping distance</div>
+    <div>
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name" id="sd-legal-label">At 65 mph (limit)</span>
+          <span class="bar-value green" id="sd-legal-val">344 ft</span>
+        </div>
+        <div class="bar-track" role="presentation">
+          <div class="bar-fill green" id="sd-legal-bar" style="width:72%"></div>
+        </div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name" id="sd-fast-label">At 80 mph (you)</span>
+          <span class="bar-value red" id="sd-fast-val">481 ft</span>
+        </div>
+        <div class="bar-track" role="presentation">
+          <div class="bar-fill red" id="sd-fast-bar" style="width:100%"></div>
+        </div>
+      </div>
+      <p class="bar-note" id="sd-diff-note">That is 137 extra feet to stop.</p>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="bar-section-title">Crash energy (speed squared)</div>
+    <div>
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name" id="ce-legal-label">At 65 mph — baseline</span>
+          <span class="bar-value green" id="ce-legal-val">1x</span>
+        </div>
+        <div class="bar-track" role="presentation">
+          <div class="bar-fill green" id="ce-legal-bar" style="width:66%"></div>
+        </div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span class="bar-name" id="ce-fast-label">At 80 mph (you)</span>
+          <span class="bar-value red" id="ce-fast-val">+51% more energy</span>
+        </div>
+        <div class="bar-track" role="presentation">
+          <div class="bar-fill red" id="ce-fast-bar" style="width:100%"></div>
+        </div>
+      </div>
+      <p class="bar-note">Energy scales with speed squared. A small speed increase means a large energy jump.</p>
+    </div>
+  </div>
+
+  <!-- CLOSING -->
+  <div class="closing">
+    A few saved minutes. A much longer stopping distance.
+    <strong>The math does not lie.</strong>
+  </div>
+
+</div>
+
+<script>
+function stoppingDist(v) {
+  return 1.467 * v * 1.5 + (v * v) / (30 * 0.7);
+}
+
+// Fix #3: handle near-zero where totalMinutes > 0 but rounds to 0 seconds
+function fmtTime(totalMinutes) {
+  if (totalMinutes <= 0) return '0 SEC';
+  const totalSec = Math.round(totalMinutes * 60);
+  if (totalSec === 0) return '< 1 SEC';
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  if (m === 0) return `${s} SEC`;
+  if (s === 0) return `${m} MIN`;
+  return `${m} MIN ${s} SEC`;
+}
+
+function fmtFt(ft) { return Math.round(ft).toLocaleString() + ' ft'; }
+
+function stopDistNote(diffFt) {
+  const abs = Math.abs(Math.round(diffFt));
+  if (abs < 15)  return `That is ${abs} extra feet to stop — about one car length.`;
+  if (abs < 60)  return `That is ${abs} extra feet to stop — about ${Math.round(abs / 15)} car lengths.`;
+  if (abs < 200) return `That is ${abs} extra feet to stop — roughly ${(abs / 100).toFixed(1)} basketball courts.`;
+  return `That is ${abs} extra feet to stop — over ${(abs / 300).toFixed(1)} football fields.`;
+}
+
+let activePresetBtn = document.querySelectorAll('.preset-btn')[2];
+
+function calculate() {
+  const d      = parseFloat(document.getElementById('dist').value);
+  const vLegal = parseFloat(document.getElementById('vlegal').value);
+  const vFast  = parseFloat(document.getElementById('vfast').value);
+
+  const timeLegal = (d / vLegal) * 60;
+  const timeFast  = (d / vFast)  * 60;
+  const saved     = Math.max(0, timeLegal - timeFast);
+
+  document.getElementById('warning').classList.toggle('show', vFast <= vLegal);
+
+  document.getElementById('jc-vlegal').textContent     = vLegal;
+  document.getElementById('jc-vfast').textContent      = vFast;
+  document.getElementById('jc-time-legal').textContent = fmtTime(timeLegal);
+  document.getElementById('jc-time-fast').textContent  = fmtTime(timeFast);
+
+  const tsn = document.getElementById('time-save-number');
+  tsn.textContent = fmtTime(saved);
+  tsn.classList.remove('pop');
+  void tsn.offsetWidth;
+  tsn.classList.add('pop');
+
+  document.getElementById('tsb-label').textContent = vFast > vLegal
+    ? 'earlier — that is all the extra speed buys you'
+    : 'time saved (you are at or under the limit)';
+
+  const maxV = Math.max(vLegal, vFast);
+  document.getElementById('car-legal').style.width = ((vLegal / maxV) * 100) + '%';
+  document.getElementById('car-fast').style.width  = ((vFast  / maxV) * 100) + '%';
+
+  document.getElementById('math-legal').textContent =
+    `At ${vLegal} mph for ${d} mi: ${d} / ${vLegal} = ${(d/vLegal).toFixed(3)} hrs = ${timeLegal.toFixed(1)} min`;
+  document.getElementById('math-fast').textContent =
+    `At ${vFast} mph for ${d} mi: ${d} / ${vFast} = ${(d/vFast).toFixed(3)} hrs = ${timeFast.toFixed(1)} min`;
+
+  // Stopping distance
+  const sdLegal = stoppingDist(vLegal);
+  const sdFast  = stoppingDist(vFast);
+  const sdMax   = Math.max(sdLegal, sdFast, 1);
+
+  document.getElementById('sd-legal-label').textContent = `At ${vLegal} mph (limit)`;
+  document.getElementById('sd-fast-label').textContent  = `At ${vFast} mph (you)`;
+  document.getElementById('sd-legal-val').textContent   = fmtFt(sdLegal);
+  document.getElementById('sd-fast-val').textContent    = fmtFt(sdFast);
+  document.getElementById('sd-legal-bar').style.width   = ((sdLegal / sdMax) * 100) + '%';
+  document.getElementById('sd-fast-bar').style.width    = ((sdFast  / sdMax) * 100) + '%';
+
+  const diffFt = sdFast - sdLegal;
+  document.getElementById('sd-diff-note').textContent = diffFt > 0
+    ? stopDistNote(diffFt)
+    : diffFt < 0
+    ? `Going slower: ${Math.abs(Math.round(diffFt))} fewer feet to stop.`
+    : 'Same stopping distance.';
+
+  // Crash energy
+  const ratio     = (vFast / vLegal) ** 2;
+  const pctChange = Math.round((ratio - 1) * 100);
+  const ceMax     = Math.max(1, ratio);
+
+  document.getElementById('ce-legal-label').textContent = `At ${vLegal} mph — baseline`;
+  document.getElementById('ce-fast-label').textContent  = `At ${vFast} mph (you)`;
+  // Fix #2: update the baseline "1x" label dynamically so JS owns all content
+  document.getElementById('ce-legal-val').textContent   = '1x';
+  document.getElementById('ce-legal-bar').style.width   = ((1     / ceMax) * 100) + '%';
+  document.getElementById('ce-fast-bar').style.width    = ((ratio / ceMax) * 100) + '%';
+
+  const ceVal = document.getElementById('ce-fast-val');
+  ceVal.textContent = pctChange > 0
+    ? `+${pctChange}% more energy`
+    : pctChange < 0
+    ? `${pctChange}% less energy`
+    : 'same energy';
+}
+
+function syncInput(id) {
+  const val   = parseFloat(document.getElementById(id).value);
+  const units = { dist: ' miles', vlegal: ' mph', vfast: ' mph' };
+  const displays = { dist: 'dist-display', vlegal: 'vlegal-display', vfast: 'vfast-display' };
+  const suffix = units[id];
+
+  // Update visible display
+  document.getElementById(displays[id]).textContent = val + suffix;
+  // Fix #12: update aria-valuetext so screen readers announce the unit
+  document.getElementById(id).setAttribute('aria-valuetext', val + suffix);
+
+  // Fix #13: deactivate preset aria-pressed state when user overrides manually
+  if (activePresetBtn) {
+    activePresetBtn.classList.remove('active');
+    activePresetBtn.setAttribute('aria-pressed', 'false');
+    activePresetBtn = null;
+  }
+  calculate();
+}
+
+function loadPreset(d, vLegal, vFast, btn) {
+  document.getElementById('dist').value   = d;
+  document.getElementById('vlegal').value = vLegal;
+  document.getElementById('vfast').value  = vFast;
+
+  // Update visible displays
+  document.getElementById('dist-display').textContent   = d + ' miles';
+  document.getElementById('vlegal-display').textContent = vLegal + ' mph';
+  document.getElementById('vfast-display').textContent  = vFast + ' mph';
+
+  // Fix #12: sync aria-valuetext for all three sliders on preset load
+  document.getElementById('dist').setAttribute('aria-valuetext', d + ' miles');
+  document.getElementById('vlegal').setAttribute('aria-valuetext', vLegal + ' mph');
+  document.getElementById('vfast').setAttribute('aria-valuetext', vFast + ' mph');
+
+  // Fix #13: update aria-pressed across all preset buttons
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.remove('active');
+    b.setAttribute('aria-pressed', 'false');
+  });
+  btn.classList.add('active');
+  btn.setAttribute('aria-pressed', 'true');
+  activePresetBtn = btn;
+
+  calculate();
+}
+
+calculate();
+</script>
+</body>
+</html>
